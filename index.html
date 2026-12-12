@@ -73,6 +73,47 @@
         .whitelist-box h2 { text-align: center; margin-bottom: 10px; font-size: 1.8rem; color: var(--accent-cyan); }
         .whitelist-box p.subtitle { text-align: center; color: var(--gray-text); margin: 0 auto 30px; font-size: 0.95rem; display: block; width: 100%; max-width: none; }
 
+        /* Early registration closed overlay */
+        .registration-closed-overlay {
+            position: absolute;
+            inset: 0;
+            z-index: 20;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 24px;
+            border-radius: inherit;
+            background: rgba(0, 0, 0, 0.48);
+            cursor: not-allowed;
+            overflow: hidden;
+        }
+        .registration-closed-stamp {
+            display: inline-block;
+            max-width: 100%;
+            padding: 14px 24px;
+            border: 5px double #e32636;
+            color: #e32636;
+            background: rgba(10, 0, 0, 0.78);
+            font-family: "Courier New", Courier, monospace;
+            font-size: clamp(1.15rem, 4vw, 2.5rem);
+            font-weight: 900;
+            letter-spacing: 0.08em;
+            line-height: 1.2;
+            text-align: center;
+            text-transform: uppercase;
+            transform: rotate(-9deg);
+            text-shadow: 0 0 1px #e32636;
+            box-shadow: 0 0 0 2px rgba(227, 38, 54, 0.18);
+        }
+        .registration-closed-stamp small {
+            display: block;
+            margin-top: 8px;
+            font-family: "Courier New", Courier, monospace;
+            font-size: 0.48em;
+            letter-spacing: 0.12em;
+            font-weight: 700;
+        }
+
         /* Form */
         .form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; margin-bottom: 20px; }
         .input-group { display: flex; flex-direction: column; }
@@ -583,7 +624,7 @@
             <h2>Early Whitelist Registration</h2>
             <p class="subtitle">Secure your spot for the December drop. Only 1 Wallet per X Account.</p>
             
-            <form id="whitelistForm">
+            <form id="whitelistForm" inert aria-disabled="true">
                 <div class="form-status" id="formStatus" role="status" aria-live="polite"></div>
                 <div class="honeypot" aria-hidden="true" style="position:absolute;left:-9999px;width:1px;height:1px;overflow:hidden;">
                     <label for="website">Leave this field empty</label>
@@ -630,8 +671,14 @@
                     <input type="checkbox" id="confirm-tasks" name="confirm_tasks" value="yes" required>
                     <label for="confirm-tasks">I confirm that I have completed all required tasks, provided accurate information, and understand that tasks are manually verified to qualify for the first 300 slots.</label>
                 </div>
-                <button type="submit" class="submit-btn" id="submitBtn">Submit for Whitelist</button>
+                <button type="submit" class="submit-btn" id="submitBtn" disabled>Submit for Whitelist</button>
             </form>
+            <div class="registration-closed-overlay" role="status" aria-label="Early registration full. Registration is closed.">
+                <div class="registration-closed-stamp">
+                    EARLY REGISTRATION FULL
+                    <small>REGISTRATION CLOSED</small>
+                </div>
+            </div>
         </div>
 
         <div class="whitelist-box success-message" id="successMessage">
