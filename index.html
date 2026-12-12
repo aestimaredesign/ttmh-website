@@ -444,6 +444,97 @@
             color: #85858b;
         }
 
+    
+        /* GTD Wallet Checker - isolated styles */
+        .gtd-checker-box {
+            width: 100%;
+            max-width: 900px;
+            margin: 28px auto 0;
+            padding: 34px 40px;
+            background: var(--box-bg);
+            border: 1px solid #333;
+            border-radius: 20px;
+            text-align: left;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.35);
+        }
+        .gtd-checker-box h2 {
+            color: var(--accent-cyan);
+            text-align: center;
+            font-size: 1.8rem;
+            margin-bottom: 10px;
+        }
+        .gtd-checker-box .gtd-subtitle {
+            color: var(--gray-text);
+            text-align: center;
+            margin: 0 auto 24px;
+            font-size: 0.95rem;
+        }
+        .gtd-checker-form label {
+            display: block;
+            margin-bottom: 8px;
+            font-size: 0.9rem;
+            font-weight: 600;
+        }
+        .gtd-checker-form input {
+            width: 100%;
+            padding: 15px;
+            color: var(--text-color);
+            background: #0a0a0c;
+            border: 1px solid #333;
+            border-radius: 10px;
+            font-size: 1rem;
+            outline: none;
+        }
+        .gtd-checker-form input:focus { border-color: var(--accent-cyan); }
+        .gtd-checker-btn {
+            width: 100%;
+            margin-top: 16px;
+            padding: 16px;
+            border: 0;
+            border-radius: 10px;
+            background: linear-gradient(90deg, var(--accent-deep-blue), var(--accent-cyan));
+            color: #fff;
+            font-size: 1rem;
+            font-weight: 800;
+            text-transform: uppercase;
+            cursor: pointer;
+        }
+        .gtd-checker-btn:disabled { opacity: 0.65; cursor: wait; }
+        .gtd-checker-result {
+            display: none;
+            margin-top: 18px;
+            padding: 16px;
+            border: 1px solid #444;
+            border-radius: 10px;
+            text-align: center;
+            font-weight: 700;
+            overflow-wrap: anywhere;
+        }
+        .gtd-checker-result.is-visible { display: block; }
+        .gtd-checker-result.is-eligible {
+            color: #9cf3c1;
+            background: rgba(34,197,94,0.10);
+            border-color: rgba(74,222,128,0.5);
+        }
+        .gtd-checker-result.is-ineligible {
+            color: #f0f0f0;
+            background: rgba(255,255,255,0.04);
+        }
+        .gtd-checker-result.is-error {
+            color: #ffd7d7;
+            background: rgba(180,30,30,0.18);
+            border-color: rgba(255,90,90,0.55);
+        }
+        .gtd-checker-note {
+            margin: 14px 0 0;
+            color: #777;
+            font-size: 0.78rem;
+            text-align: center;
+        }
+        @media (max-width: 768px) {
+            .gtd-checker-box { padding: 22px 20px; }
+        }
+
     </style>
 </head>
 <body>
@@ -548,6 +639,27 @@
             <p>Thank you for registering. Your registration has been received. It is currently pending manual review.</p>
             <p><strong>Note:</strong> This confirmation does not guarantee a whitelist spot. We will manually verify your tasks, and only the first 300 qualified wallets will be accepted.</p>
         </div>
+
+
+        <!-- GTD Wallet Checker -->
+        <section class="gtd-checker-box" id="gtd-wallet-checker" aria-labelledby="gtd-checker-title">
+            <h2 id="gtd-checker-title">GTD Wallet Checker</h2>
+            <p class="gtd-subtitle">Check whether your wallet is eligible. Enter the EVM wallet address you used for TTMH-related activities.</p>
+            <form class="gtd-checker-form" id="gtdCheckerForm">
+                <label for="gtdWalletInput">Wallet Address</label>
+                <input id="gtdWalletInput" name="wallet" type="text" inputmode="text"
+                       autocomplete="off" spellcheck="false" placeholder="0x..." maxlength="42"
+                       pattern="^0x[a-fA-F0-9]{40}$" aria-describedby="gtdCheckerNote" required>
+                <div aria-hidden="true" style="position:absolute;left:-9999px;width:1px;height:1px;overflow:hidden;">
+                    <label for="gtdWebsiteField">Leave this field empty</label>
+                    <input id="gtdWebsiteField" name="website" type="text" tabindex="-1" autocomplete="off">
+                </div>
+                <button class="gtd-checker-btn" id="gtdCheckerButton" type="submit">Check Eligibility</button>
+            </form>
+            <div class="gtd-checker-result" id="gtdCheckerResult" role="status" aria-live="polite"></div>
+            <p class="gtd-checker-note" id="gtdCheckerNote">No wallet connection, signature, or transaction is required. This checker only reports eligibility.</p>
+        </section>
+
     </header>
 
     <!-- Artwork Banner -->
@@ -1005,6 +1117,64 @@
                 submitButton.removeAttribute('aria-busy');
             }
         });
+
+        // GTD Wallet Checker
+        const GTD_CHECKER_API_URL = 'https://script.google.com/macros/s/AKfycbzrTsJQ4C0Jyjg1vKmBMpYYF32QV9cuetLzNx4nCeScoJ8rCdSOowZO71MVKMtBZsjt/exec';
+        const gtdCheckerForm = document.getElementById('gtdCheckerForm');
+        const gtdCheckerInput = document.getElementById('gtdWalletInput');
+        const gtdCheckerButton = document.getElementById('gtdCheckerButton');
+        const gtdCheckerResult = document.getElementById('gtdCheckerResult');
+
+        function showGtdResult(message, state) {
+            gtdCheckerResult.textContent = message;
+            gtdCheckerResult.className = 'gtd-checker-result is-visible ' + state;
+        }
+
+        gtdCheckerForm.addEventListener('submit', async function(event) {
+            event.preventDefault();
+            const walletAddress = gtdCheckerInput.value.trim();
+
+            if (!/^0x[a-fA-F0-9]{40}$/.test(walletAddress)) {
+                showGtdResult('HOLD UP. Enter a valid 42-character EVM wallet address.', 'is-error');
+                return;
+            }
+
+            gtdCheckerButton.disabled = true;
+            gtdCheckerButton.textContent = 'Checking...';
+            showGtdResult('Checking eligibility. Please wait.', 'is-ineligible');
+
+            try {
+                const checkerUrl = new URL(GTD_CHECKER_API_URL);
+                checkerUrl.searchParams.set('wallet', walletAddress);
+                checkerUrl.searchParams.set('website', document.getElementById('gtdWebsiteField').value);
+
+                const response = await fetch(checkerUrl.toString(), {
+                    method: 'GET',
+                    redirect: 'follow',
+                    cache: 'no-store'
+                });
+
+                if (!response.ok) throw new Error('The checker service returned an HTTP error.');
+                const result = await response.json();
+
+                if (result && result.status === 'eligible') {
+                    showGtdResult("YOU'RE IN. ✋ Your wallet is eligible.", 'is-eligible');
+                } else if (result && result.status === 'not_eligible') {
+                    showGtdResult('NOT THIS TIME. This wallet is not on the eligible list.', 'is-ineligible');
+                } else if (result && result.status === 'invalid') {
+                    showGtdResult('HOLD UP. Please check the wallet address and try again.', 'is-error');
+                } else {
+                    throw new Error('Unexpected checker response.');
+                }
+            } catch (error) {
+                console.error('TTMH GTD checker error:', error);
+                showGtdResult('The checker is temporarily unavailable. Please try again shortly.', 'is-error');
+            } finally {
+                gtdCheckerButton.disabled = false;
+                gtdCheckerButton.textContent = 'Check Eligibility';
+            }
+        });
+
     </script>
 
 </body>
